@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Body Store | عالم الألعاب التعليمية</title>
+    
+    <!-- React Core -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body {
+            font-family: 'Baloo Bhaijaan 2', cursive;
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .glass-caption {
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-top: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08);
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .image-zoom {
+            transition: transform 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .group:hover .image-zoom {
+            transform: scale(1.1);
+        }
+        .badge-multi {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const CATEGORIES = [
+        { id: 'board', name: 'لوحة الفك والتركيب', image: 'https://i.postimg.cc/8cHmHxXg/3d-podium-display-202512161612.jpg', desc: 'لوحات خشبية (كبير وصغير)' },
+        { id: 'puzzle_box', name: 'علبة البازل', image: 'https://i.postimg.cc/9fg3xNSg/3d-podium-display-4k-202512180449.jpg', desc: 'بازل 35 و 70 قطعة' },
+        { id: 'smart_circles', name: 'دوائر ذكية', image: 'https://i.postimg.cc/T3CY60FP/3d-podium-display-202512092028.jpg', desc: 'ألعاب المطابقة الدائرية' },
+        { id: 'flash', name: 'فلاش كارت', image: 'https://i.postimg.cc/rsbKS3zG/9.jpg', desc: 'كروت تعليمية سريعة' },
+        { id: 'clock', name: 'الساعة', image: 'https://i.postimg.cc/3Jkk9Pcj/3d-podium-display-202512161601.jpg', desc: 'تعلم الوقت (ديك ودب)' },
+        { id: 'clothes', name: 'ملابس', image: 'https://i.postimg.cc/Pf8BMv8F/A-realistic-warm-4k-202601030502.jpg', desc: 'ملابس للاطفال' },
+    ];
+
+    const getPlaceholder = (text) => `https://placehold.co/600x600/e2e8f0/475569?text=${encodeURIComponent(text)}`;
+
+    const PRICES = {
+        board_L: 50,
+        board_S: 30,
+        clock_L: 50,
+        clock_S: 30,
+        puzzle_35: 70,
+        puzzle_70: 75,
+        smart_circle: 40,
+        flash_card: 50,
+        clothes_default: 150
+    };
+
+    const PRODUCTS = [
+        // --- 1. قسم اللوحة (Boards) ---
+        
+        // (Large - Standalone)
+        { id: 101, categoryId: 'board', size: 'large', name: "الأبجدية العربية", price: PRICES.board_L, image: "https://i.postimg.cc/SRNqPRFW/1.jpg", description: "لوحة تعليمية كبيرة للحروف العربية." },
+        { id: 102, categoryId: 'board', size: 'large', name: "الأبجدية الإنجليزية", price: PRICES.board_L, image: "https://i.postimg.cc/4N0Z8X8H/2.jpg", description: "لوحة تعليمية كبيرة للحروف الإنجليزية." },
+        { id: 104, categoryId: 'board', size: 'large', name: "ارقام انجليزي بامثلة (1)", price: PRICES.board_L, image: "https://i.postimg.cc/NfnYNQNT/4.jpg", description: "لوحة الأرقام الإنجليزية." },
+        { id: 117, categoryId: 'board', size: 'large', name: "وسائل مواصلات (2)", price: PRICES.board_L, image: "https://i.postimg.cc/vHdFk7s6/3d-podium-display-4k-202512240529.jpg", description: "وسائل النقل الحديثة والمتنوعة." },
+        
+        // (Multi-Size - Available in 2 sizes)
+        { 
+            id: 116, categoryId: 'board', size: 'large', name: "وسائل مواصلات (1)", 
+            image: "https://i.postimg.cc/rsqm8B4M/Remove-only-one-4k-202512240549.jpg", 
+            description: "لوحة لوسائل النقل البسيطة.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/rsqm8B4M/Remove-only-one-4k-202512240549.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/cLFBV4gH/20.jpg" }
+            ]
+        },
+
+        { 
+            id: 125, categoryId: 'board', size: 'large', name: "طيور", 
+            image: "https://i.postimg.cc/0Q9q6jQq/25.jpg", 
+            description: "أنواع الطيور المختلفة وأسمائها.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/0Q9q6jQq/25.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/zGzktRfp/1.jpg" }
+            ]
+        },
+
+        // (Large - Standalone)
+        { id: 123, categoryId: 'board', size: 'large', name: "ملابس الولد", price: PRICES.board_L, image: "https://i.postimg.cc/k47dVG5p/23.jpg", description: "أنواع ملابس الأولاد." },
+        { id: 119, categoryId: 'board', size: 'large', name: "أشكال هندسية وأمثلة", price: PRICES.board_L, image: "https://i.postimg.cc/s2YrD73s/19.jpg", description: "الأشكال الأساسية وأسمائها." },
+        { 
+            id: 121, categoryId: 'board', size: 'large', name: "اجزاء الجسم", 
+            subName: "(باللغة الإنجليزية والفرنسية)",
+            price: PRICES.board_L, image: "https://i.postimg.cc/kXvVQ4Md/3d-podium-display-4k-202512222125.jpg", description: "تعليم أجزاء الجسم للولد." 
+        },
+        { id: 118, categoryId: 'board', size: 'large', name: "أجهزة منزلية", price: PRICES.board_L, image: "https://i.postimg.cc/FKy4s3hG/18.jpg", description: "تعليم أسماء الأجهزة الموجودة بالمنزل." },
+        
+        // (Multi-Size) - Wild Animals (1)
+        { 
+            id: 105, categoryId: 'board', size: 'large', name: "حيوانات برية (1)", 
+            subName: "(قرد-فيل-اسد-زرافة-غزالة)",
+            image: "https://i.postimg.cc/L6MKwkpT/3d-podium-display-4k-202512240534.jpg", 
+            description: "صورة واقعية للأسد وحيوانات الغابة.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/L6MKwkpT/3d-podium-display-4k-202512240534.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/DwxPtyJ7/18.jpg" } 
+            ]
+        },
+
+        // (Multi-Size)
+        { 
+            id: 111, categoryId: 'board', size: 'large', name: "خضروات", 
+            image: "https://i.postimg.cc/WzS4t5mq/3d-podium-display-4k-202512240542.jpg", 
+            description: "صور خضراوات حقيقية.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/WzS4t5mq/3d-podium-display-4k-202512240542.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/DwxPtyJh/16.jpg" },
+            ]
+        },
+
+        // (Large - Standalone)
+        { id: 103, categoryId: 'board', size: 'large', name: "ارقام عربي بامثلة", price: PRICES.board_L, image: "https://i.postimg.cc/tCN13TR0/3d-podium-display-4k-202512222120.jpg", description: "لوحة الأرقام العربية من ١ إلى ١٠." },
+        
+        // (Multi-Size)
+        { 
+            id: 106, categoryId: 'board', size: 'large', name: "حيوانات أليفة", 
+            image: "https://i.postimg.cc/Pr7h6d6p/6.jpg", 
+            description: "لوحة تجمع الحيوانات الأليفة المألوفة.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/Pr7h6d6p/6.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/vZ0tpHgs/17.jpg" }
+            ]
+        },
+
+        // (Large - Standalone)
+        { id: 107, categoryId: 'board', size: 'large', name: "حيوانات برية كرتونية", price: PRICES.board_L, image: "https://i.postimg.cc/x1bQhB7X/7.jpg", description: "رسومات كرتونية لحيوانات الغابة." },
+        { 
+            id: 108, categoryId: 'board', size: 'large', name: "حيوانات برية (2)", 
+            subName: "(النمر-خرتيت-حمار وحشي-فرس النهر-الدب-الثعلب)",
+            image: "https://i.postimg.cc/g2HYNSXC/3d-podium-display-4k-202512240537.jpg", 
+            description: "صور حقيقية لحيوانات الغابة.",
+            price: PRICES.board_L
+        },
+        { id: 109, categoryId: 'board', size: 'large', name: "حيوانات أليفة كرتونية", price: PRICES.board_L, image: "https://i.postimg.cc/hGLBPTKv/9.jpg", description: "رسومات لطيفة للحيوانات الأليفة." },
+        
+        // (Multi-Size)
+        { 
+            id: 110, categoryId: 'board', size: 'large', name: "فواكه", 
+            image: "https://i.postimg.cc/261vTfcS/3d-podium-display-4k-202512222126.jpg", 
+            description: "صور فواكه حقيقية لتعليم الأشكال.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/261vTfcS/3d-podium-display-4k-202512222126.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/1z4rPhwm/25.jpg" },
+            ]
+        },
+
+        // (Large - Standalone)
+        { id: 112, categoryId: 'board', size: 'large', name: "فواكه كرتونية", price: PRICES.board_L, image: "https://i.postimg.cc/VksJD85Q/3d-podium-display-4k-202512222121.jpg", description: "رسومات فواكه مبهجة للأطفال." },
+        { id: 113, categoryId: 'board', size: 'large', name: "خضروات كرتونية", price: PRICES.board_L, image: "https://i.postimg.cc/zf63zH7h/3d-podium-display-4k-202512222127.jpg", description: "رسومات خضراوات ممتعة." },
+        { id: 114, categoryId: 'board', size: 'large', name: "مهن (2)", price: PRICES.board_L, image: "https://i.postimg.cc/Cxf0X9ts/15.jpg", description: "تعريف بمهنة الضابط وأدواته." },
+        
+        // (Multi-Size)
+        { 
+            id: 115, categoryId: 'board', size: 'large', name: "مهن (1)", 
+            image: "https://i.postimg.cc/XYyWmthc/14.jpg", 
+            description: "مجموعة متنوعة من المهن الحديثة.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/XYyWmthc/14.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/x163WTJ8/19.jpg" }
+            ]
+        },
+
+        // (Large - Standalone)
+        { id: 120, categoryId: 'board', size: 'large', name: "وجه الولد", price: PRICES.board_L, image: "https://i.postimg.cc/Zq8SKpJ0/20.jpg", description: "تعليم أجزاء الوجه للولد." },
+        { id: 122, categoryId: 'board', size: 'large', name: "وجه البنت", price: PRICES.board_L, image: "https://i.postimg.cc/VNq8Lnzb/22.jpg", description: "تعليم أجزاء الوجه للبنت." },
+        
+        // (Multi-Size)
+        { 
+            id: 124, categoryId: 'board', size: 'large', name: "ملابس البنت", 
+            image: "https://i.postimg.cc/PqWjrYdz/24.jpg", 
+            description: "أنواع ملابس البنات.",
+            variants: [
+                { name: 'مقاس كبير', price: PRICES.board_L, image: "https://i.postimg.cc/PqWjrYdz/24.jpg" },
+                { name: 'مقاس صغير', price: PRICES.board_S, image: "https://i.postimg.cc/tg7NyQWR/30.jpg" }
+            ]
+        },
+        
+        // (Small) - Standalone Items Only
+        { id: 221, categoryId: 'board', size: 'small', name: "تمساح", price: PRICES.board_S, image: "https://i.postimg.cc/cJ6BZywN/21.jpg", description: "لوحة التمساح." },
+        { id: 223, categoryId: 'board', size: 'small', name: "حصان", price: PRICES.board_S, image: "https://i.postimg.cc/TPhJGMg6/23.jpg", description: "لوحة الحصان." },
+        { id: 215, categoryId: 'board', size: 'small', name: "فيل", price: PRICES.board_S, image: "https://i.postimg.cc/0yV0L2MR/15.jpg", description: "لوحة الفيل." },
+        { id: 212, categoryId: 'board', size: 'small', name: "غزالة", price: PRICES.board_S, image: "https://i.postimg.cc/52sSZNHk/12.jpg", description: "لوحة الغزالة." },
+        { id: 213, categoryId: 'board', size: 'small', name: "أسد", price: PRICES.board_S, image: "https://i.postimg.cc/pLsJgX96/13.jpg", description: "لوحة الأسد الصغيرة." },
+        { id: 214, categoryId: 'board', size: 'small', name: "دب", price: PRICES.board_S, image: "https://i.postimg.cc/wjwQSTtn/14.jpg", description: "لوحة الدب." },
+        { id: 207, categoryId: 'board', size: 'small', name: "ديك", price: PRICES.board_S, image: "https://i.postimg.cc/sgjJ6Z2q/7-(2).jpg", description: "الشكل الكلاسيكي للديك." },
+        { id: 206, categoryId: 'board', size: 'small', name: "فرخة", price: PRICES.board_S, image: "https://i.postimg.cc/vZYvq6mj/6-(2).jpg", description: "لوحة الدجاجة." },
+        { id: 203, categoryId: 'board', size: 'small', name: "قرد", price: PRICES.board_S, image: "https://i.postimg.cc/mgLSXFr6/3-(2).jpg", description: "لوحة القرد." },
+        { id: 204, categoryId: 'board', size: 'small', name: "بقرة", price: PRICES.board_S, image: "https://i.postimg.cc/Ss6RbSJJ/3d-podium-display-4k-202512240555.jpg", description: "لوحة البقرة." },
+        { id: 210, categoryId: 'board', size: 'small', name: "أرقام إنجليزي", price: PRICES.board_S, image: "https://i.postimg.cc/BvwcPCgc/3d-podium-display-4k-202512240559.jpg", description: "الأرقام الإنجليزية فقط." },
+        { id: 211, categoryId: 'board', size: 'small', name: "أرقام عربي", price: PRICES.board_S, image: "https://i.postimg.cc/2S07P8q9/11.jpg", description: "الأرقام العربية فقط." },
+        { id: 202, categoryId: 'board', size: 'small', name: "أشكال هندسية", price: PRICES.board_S, image: "https://i.postimg.cc/FHrxWJKW/2-(2).jpg", description: "الأشكال الهندسية بحجم مناسب لليد." },
+        { id: 208, categoryId: 'board', size: 'small', name: "أرقام إنجليزي بأمثلة", price: PRICES.board_S, image: "https://i.postimg.cc/GmXxZhBf/8-(2).jpg", description: "أرقام إنجليزية مع صور توضيحية." },
+
+        // --- 2. قسم علبة البازل (Puzzle Box) ---
+        { 
+            id: 'puz_forest', categoryId: 'puzzle_box', name: "بازل حيوانات الغابة", image: "https://i.postimg.cc/wxtxNWc4/3d-podium-display-4k-202512180447.jpg", 
+            description: "بازل ممتع يجمع حيوانات الغابة بألوان زاهية.",
+            variants: [{ name: '35 قطعة', price: PRICES.puzzle_35 }, { name: '70 قطعة', price: PRICES.puzzle_70 }]
+        },
+        { 
+            id: 'puz_pets', categoryId: 'puzzle_box', name: "بازل حيوانات أليفة", image: "https://i.postimg.cc/bYGYn6H6/3d-podium-display-4k-202512180449.jpg", 
+            description: "لعبة تركيب لصور الحيوانات الأليفة المحببة للأطفال.",
+            variants: [{ name: '35 قطعة', price: PRICES.puzzle_35 }, { name: '70 قطعة', price: PRICES.puzzle_70 }]
+        },
+        { 
+            id: 'puz_garden', categoryId: 'puzzle_box', name: "بازل الحديقة", image: "https://i.postimg.cc/xC47Y3Xd/3d-podium-display-4k-202512180445.jpg", 
+            description: "مشهد رائع للحديقة والزهور والفراشات.",
+            variants: [{ name: '35 قطعة', price: PRICES.puzzle_35 }, { name: '70 قطعة', price: PRICES.puzzle_70 }]
+        },
+        { 
+            id: 'puz_city', categoryId: 'puzzle_box', name: "بازل المدينة", image: "https://i.postimg.cc/HWJWMS4Z/3d-podium-display-4k-202512180448.jpg", 
+            description: "استكشف معالم المدينة والمواصلات من خلال التركيب.",
+            variants: [{ name: '35 قطعة', price: PRICES.puzzle_35 }, { name: '70 قطعة', price: PRICES.puzzle_70 }]
+        },
+
+        // --- 3. قسم الدوائر الذكية (Smart Circles) - 40 EGP ---
+        // (Reordered: Shapes first, Forest second)
+        { id: 'sc_shapes', categoryId: 'smart_circles', name: "دائرة الأشكال الهندسية", price: PRICES.smart_circle, image: "https://i.postimg.cc/T3CY60FP/3d-podium-display-202512092028.jpg", description: "لعبة دائرية لتعليم الأشكال الهندسية." },
+        { id: 'sc_forest', categoryId: 'smart_circles', name: "دائرة حيوانات الغابة", price: PRICES.smart_circle, image: "https://i.postimg.cc/FK1ZH1z4/IMG-20251116-WA0004.jpg", description: "لعبة دائرية لتعليم حيوانات الغابة." },
+
+        // --- 4. قسم الفلاش (Flash Cards) - 50 EGP ---
+        // (Reordered: Shadow moved to end)
+        { id: 'fl_ab_ar', categoryId: 'flash', name: "فلاش كارت أ.ب (عربي)", price: PRICES.flash_card, image: "https://i.postimg.cc/90zDwCXX/1.jpg", description: "كروت تعليمية للحروف العربية." },
+        { id: 'fl_ab_en', categoryId: 'flash', name: "فلاش كارت A.B (إنجليزي)", price: PRICES.flash_card, image: "https://i.postimg.cc/vTD4xb89/2.jpg", description: "كروت تعليمية للحروف الإنجليزية." },
+        { id: 'fl_num_ar', categoryId: 'flash', name: "فلاش كارت أرقام عربي", price: PRICES.flash_card, image: "https://i.postimg.cc/MHXnfqZQ/3.jpg", description: "كروت تعليمية للأرقام العربية." },
+        { id: 'fl_num_en', categoryId: 'flash', name: "فلاش كارت أرقام إنجليزي", price: PRICES.flash_card, image: "https://i.postimg.cc/L5hJg24Z/4.jpg", description: "كروت تعليمية للأرقام الإنجليزية." },
+        { id: 'fl_opp', categoryId: 'flash', name: "فلاش كارت معكوسات", price: PRICES.flash_card, image: "https://i.postimg.cc/90zDwCXB/5.jpg", description: "تعليم المفاهيم وعكسها (كبير/صغير، طويل/قصير)." },
+        { id: 'fl_before', categoryId: 'flash', name: "فلاش كارت قبل وبعد", price: PRICES.flash_card, image: "https://i.postimg.cc/cC6vt01T/6.jpg", description: "تعليم التسلسل المنطقي للأحداث." },
+        { id: 'fl_shapes', categoryId: 'flash', name: "فلاش كارت الأشكال والألوان", price: PRICES.flash_card, image: "https://i.postimg.cc/rsbKS3zG/9.jpg", description: "تعليم الأشكال الهندسية والألوان الأساسية." },
+        { id: 'fl_shadow', categoryId: 'flash', name: "فلاش كارت الشيء وظله", price: PRICES.flash_card, image: "https://i.postimg.cc/Y0jvLM2X/8.jpg", description: "لعبة ذكاء لمطابقة الشكل بظله." },
+
+        // --- 5. قسم الساعة (Clock) ---
+        { 
+            id: 'clk_rooster', categoryId: 'clock', name: "ساعة الديك التعليمية", 
+            image: "https://i.postimg.cc/vBhYvj2P/3d-podium-display-202512161619.jpg", 
+            description: "ساعة خشبية تعليمية بتصميم الديك الجذاب.",
+            variants: [
+                { name: 'حجم كبير', price: PRICES.clock_L, image: "https://i.postimg.cc/vBhYvj2P/3d-podium-display-202512161619.jpg" },
+                { name: 'حجم صغير', price: PRICES.clock_S, image: "https://i.postimg.cc/TwN81X4X/3d-podium-display-202512161601.jpg" }
+            ]
+        },
+        { 
+            id: 'clk_bear', categoryId: 'clock', name: "ساعة الدب التعليمية", 
+            image: "https://i.postimg.cc/9Mg30jnH/3d-podium-display-4k-202512192308.jpg", 
+            description: "ساعة خشبية تعليمية بتصميم الدب اللطيف.",
+            variants: [
+                { name: 'حجم كبير', price: PRICES.clock_L, image: "https://i.postimg.cc/k4sJyZYF/3d-podium-display-4k-202512192307.jpg" },
+                { name: 'حجم صغير', price: PRICES.clock_S, image: "https://i.postimg.cc/9Mg30jnH/3d-podium-display-4k-202512192308.jpg" }
+            ]
+        },
+
+        // --- 6. قسم الملابس (Clothes) ---
+        { id: 'cl_1', categoryId: 'clothes', name: "طقم الارنب البينك", price: PRICES.clothes_default, image: "https://i.postimg.cc/Pf8BMv8F/A-realistic-warm-4k-202601030502.jpg", description: "طقم أطفال وردي برسمة أرنب لطيف." },
+        { id: 'cl_2', categoryId: 'clothes', name: "طقم النمر البنفسجي", price: PRICES.clothes_default, image: "https://i.postimg.cc/05cJcrRm/Change-the-model-4k-202601030339.jpg", description: "طقم أطفال بنفسجي برسمة نمر صغير." },
+        { id: 'cl_3', categoryId: 'clothes', name: "طقم الزرافة البرتقالي", price: PRICES.clothes_default, image: "https://i.postimg.cc/fWB0Bkn9/Change-the-tshirt-4k-202601030429.jpg", description: "طقم أطفال برتقالي برسمة زرافة جميلة." },
+        { id: 'cl_4', categoryId: 'clothes', name: "طقم الفيل الازرق", price: PRICES.clothes_default, image: "https://i.postimg.cc/mkXzDpNj/I-want-to-4k-202601030450.jpg", description: "طقم أطفال أزرق برسمة فيل صغير." },
+        { id: 'cl_5', categoryId: 'clothes', name: "طقم الديناصور الاصفر", price: PRICES.clothes_default, image: "https://i.postimg.cc/j2gw534b/I-want-to-4k-202601030457.jpg", description: "طقم أطفال أصفر برسمة ديناصور مرح." },
+    ];
+
+    // --- Components ---
+
+    const Navbar = ({ cartCount, openCart, onHome }) => (
+        <nav className="fixed top-0 w-full z-40 bg-white/90 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all">
+            <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+                <div className="flex items-center gap-2 cursor-pointer group" onClick={onHome}>
+                    <div className="bg-blue-600 text-white p-2 rounded-xl shadow-lg transform group-hover:-rotate-12 transition-transform duration-300">
+                        <i data-lucide="layout-grid" className="w-6 h-6"></i>
+                    </div>
+                    <span className="text-3xl font-black text-slate-800 tracking-tight">
+                        Body<span className="text-blue-600">Store</span>
+                    </span>
+                </div>
+                
+                <button onClick={openCart} className="relative bg-amber-50 hover:bg-amber-100 p-3 rounded-2xl transition-all duration-300 group">
+                    <i data-lucide="shopping-cart" className="w-6 h-6 text-amber-600 group-hover:scale-110 transition-transform"></i>
+                    {cartCount > 0 && (
+                        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full border-2 border-white animate-bounce">
+                            {cartCount}
+                        </span>
+                    )}
+                </button>
+            </div>
+        </nav>
+    );
+
+    const CategoryCard = ({ category, onSelect }) => (
+        <div 
+            onClick={() => onSelect(category.id)}
+            className="group cursor-pointer bg-white rounded-[2rem] overflow-hidden card-shadow hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 relative h-72 md:h-96"
+        >
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent z-10"></div>
+            <img 
+                src={category.image} 
+                alt={category.name} 
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+            />
+            <div className="absolute bottom-0 left-0 right-0 p-8 z-20 text-white transform translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
+                <h3 className="text-4xl font-black mb-2 drop-shadow-md">{category.name}</h3>
+                <p className="text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">{category.desc}</p>
+            </div>
+        </div>
+    );
+
+    // --- New "Immersive" Product Card ---
+    const ProductCard = ({ product, onClick }) => {
+        // Updated logic: Check if it's "multi-variant"
+        const isMulti = product.variants && product.variants.length > 1;
+        
+        return (
+            <div 
+                onClick={() => onClick(product)}
+                className="group cursor-pointer bg-white rounded-3xl overflow-hidden card-shadow hover:shadow-xl transition-all duration-500 relative flex flex-col h-full border border-slate-100"
+            >
+                {/* Image Container - The Hero */}
+                <div className="relative aspect-square overflow-hidden bg-white">
+                    <img 
+                        src={product.image} 
+                        alt={product.name} 
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    />
+                    
+                    {/* Floating Badges */}
+                    <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+                        {isMulti ? (
+                            <span className="badge-multi text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+                                متوفر بمقاسين
+                            </span>
+                        ) : (
+                            product.size && (
+                                <span className="bg-white/90 backdrop-blur text-slate-700 text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+                                    {product.size === 'large' ? 'مقاس كبير' : 'مقاس صغير'}
+                                </span>
+                            )
+                        )}
+                    </div>
+
+                    {/* View Button Overlay */}
+                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]">
+                        <span className="bg-white text-slate-900 px-6 py-3 rounded-full font-bold flex items-center gap-2 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 shadow-lg">
+                            <i data-lucide="eye" className="w-5 h-5"></i>
+                            تـفـاصـيـل
+                        </span>
+                    </div>
+                </div>
+
+                {/* Minimal Footer - Artistic Style */}
+                <div className="absolute bottom-0 left-0 right-0 glass-caption p-4 z-20">
+                    <h3 className="text-lg font-bold text-slate-900 leading-tight text-center">
+                        {product.name}
+                        {product.subName && <span className="block text-xs font-normal text-slate-600 mt-1">{product.subName}</span>}
+                    </h3>
+                </div>
+            </div>
+        );
+    };
+
+    // --- Product Modal ---
+    const ProductModal = ({ product, onClose, onAdd }) => {
+        const [selectedVariant, setSelectedVariant] = useState(product.variants ? product.variants[0] : null);
+        const [isClosing, setIsClosing] = useState(false);
+
+        const displayPrice = selectedVariant ? selectedVariant.price : product.price;
+        const displayImage = (selectedVariant && selectedVariant.image) ? selectedVariant.image : product.image;
+
+        const handleClose = () => {
+            setIsClosing(true);
+            setTimeout(onClose, 300);
+        };
+
+        const handleAdd = () => {
+            onAdd(product, selectedVariant);
+            handleClose();
+        };
+
+        useEffect(() => {
+            lucide.createIcons();
+        }, []);
+
+        return (
+            <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 modal-overlay transition-opacity duration-300 ${isClosing ? 'opacity-0' : 'opacity-100'}`}>
+                <div 
+                    className={`bg-white rounded-[2rem] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col md:flex-row transform transition-all duration-300 ${isClosing ? 'scale-95 translate-y-4' : 'scale-100 translate-y-0'}`}
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <button onClick={handleClose} className="absolute top-4 left-4 z-20 p-2 bg-black/10 hover:bg-black/20 rounded-full transition-colors">
+                        <i data-lucide="x" className="w-6 h-6 text-slate-700"></i>
+                    </button>
+
+                    <div className="w-full md:w-1/2 bg-slate-50 relative flex items-center justify-center p-8 md:p-12">
+                        <img 
+                            src={displayImage} 
+                            alt={product.name} 
+                            className="max-w-full max-h-[40vh] md:max-h-[60vh] object-contain drop-shadow-xl transition-all duration-500"
+                        />
+                    </div>
+
+                    <div className="w-full md:w-1/2 p-8 flex flex-col overflow-y-auto">
+                        <div className="mb-6">
+                            {product.categoryId === 'board' && (
+                                <span className="text-blue-600 font-bold text-sm tracking-wide uppercase mb-2 block">لوحات تعليمية</span>
+                            )}
+                            <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4 leading-tight">
+                                {product.name}
+                                {product.subName && <span className="block text-lg font-medium text-slate-500 mt-1">{product.subName}</span>}
+                            </h2>
+                            <p className="text-slate-500 text-lg leading-relaxed">{product.description}</p>
+                        </div>
+
+                        {product.variants && (
+                            <div className="mb-8">
+                                <label className="block text-sm font-bold text-slate-900 mb-3">اختر النوع / المقاس:</label>
+                                <div className="flex flex-wrap gap-3">
+                                    {product.variants.map((variant, idx) => (
+                                        <button
+                                            key={idx}
+                                            onClick={() => setSelectedVariant(variant)}
+                                            className={`px-6 py-3 rounded-xl font-bold border-2 transition-all flex items-center gap-2 ${
+                                                selectedVariant.name === variant.name 
+                                                ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-sm' 
+                                                : 'border-slate-200 hover:border-slate-300 text-slate-600'
+                                            }`}
+                                        >
+                                            {variant.name}
+                                            <span className="text-xs opacity-70">({variant.price} ج.م)</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="mt-auto pt-6 border-t border-slate-100 flex items-center gap-6">
+                            <div className="flex flex-col">
+                                <span className="text-sm text-slate-400 font-medium">السعر</span>
+                                <span className="text-4xl font-black text-blue-600">{displayPrice} <span className="text-lg text-slate-500 font-bold">ج.م</span></span>
+                            </div>
+                            <button 
+                                onClick={handleAdd}
+                                className="flex-1 bg-amber-400 hover:bg-amber-500 text-slate-900 py-4 rounded-2xl font-bold text-xl shadow-lg shadow-amber-400/30 flex items-center justify-center gap-3 transition-transform active:scale-95"
+                            >
+                                <i data-lucide="shopping-bag" className="w-6 h-6"></i>
+                                أضف للسلة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // --- 3. Main Views ---
+
+    const App = () => {
+        const [selectedCategory, setSelectedCategory] = useState(null);
+        const [selectedProduct, setSelectedProduct] = useState(null); // For Modal
+        const [boardFilter, setBoardFilter] = useState('multi'); // Changed default to 'multi' based on "replace All with Available in 2 sizes" logic
+        
+        const [cart, setCart] = useState([]);
+        const [isCartOpen, setIsCartOpen] = useState(false);
+        const [toast, setToast] = useState(null);
+
+        useEffect(() => {
+            lucide.createIcons();
+        });
+
+        const addToCart = (product, variant = null) => {
+            let cartItem;
+            const itemImage = (variant && variant.image) ? variant.image : product.image;
+
+            if (variant) {
+                cartItem = {
+                    ...product,
+                    name: `${product.name} (${variant.name})`,
+                    price: variant.price,
+                    image: itemImage
+                };
+            } else {
+                cartItem = product;
+            }
+
+            setCart([...cart, cartItem]);
+            setToast(`${cartItem.name} أضيف للسلة ✅`);
+            setTimeout(() => setToast(null), 2000);
+        };
+
+        const removeFromCart = (index) => {
+            const newCart = [...cart];
+            newCart.splice(index, 1);
+            setCart(newCart);
+        };
+
+        const currentCategoryData = CATEGORIES.find(c => c.id === selectedCategory);
+        
+        // --- UPDATED FILTER LOGIC ---
+        const filteredProducts = useMemo(() => {
+            if (!selectedCategory) return [];
+            
+            let products = PRODUCTS.filter(p => p.categoryId === selectedCategory);
+            
+            if (selectedCategory === 'board') {
+                if (boardFilter === 'multi') {
+                    // Show ONLY products with variants
+                    products = products.filter(p => p.variants && p.variants.length > 0);
+                } else if (boardFilter === 'large') {
+                    // Show ONLY large products that DO NOT have variants
+                    products = products.filter(p => p.size === 'large' && (!p.variants || p.variants.length <= 1));
+                } else if (boardFilter === 'small') {
+                    products = products.filter(p => p.size === 'small');
+                } else if (boardFilter === 'medium') {
+                    products = products.filter(p => p.size === 'medium');
+                }
+            }
+            
+            return products;
+        }, [selectedCategory, boardFilter]);
+
+        const CartDrawer = () => {
+            if (!isCartOpen) return null;
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            return (
+                <div className="fixed inset-0 z-[110] flex justify-end">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={() => setIsCartOpen(false)}></div>
+                    <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-fade-in">
+                        <div className="p-6 bg-slate-900 text-white flex justify-between items-center">
+                            <h2 className="text-xl font-bold flex items-center gap-2">
+                                <i data-lucide="shopping-cart"></i> سلة المشتريات
+                            </h2>
+                            <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-white/10 rounded-full">
+                                <i data-lucide="x"></i>
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+                            {cart.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center h-64 text-slate-400">
+                                    <i data-lucide="shopping-bag" className="w-12 h-12 mb-2 opacity-50"></i>
+                                    <p>السلة فارغة</p>
+                                </div>
+                            ) : (
+                                cart.map((item, idx) => (
+                                    <div key={idx} className="flex gap-3 bg-white p-3 rounded-2xl items-center shadow-sm border border-slate-100">
+                                        <img src={item.image} className="w-16 h-16 rounded-xl object-contain bg-slate-50" />
+                                        <div className="flex-1">
+                                            <div className="font-bold text-sm text-slate-800 line-clamp-1">{item.name}</div>
+                                            <div className="text-blue-600 font-black">{item.price} ج.م</div>
+                                        </div>
+                                        <button onClick={() => removeFromCart(idx)} className="text-red-400 hover:bg-red-50 p-2 rounded-lg transition-colors">
+                                            <i data-lucide="trash-2" className="w-5 h-5"></i>
+                                        </button>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                        {cart.length > 0 && (
+                            <div className="p-6 bg-white border-t border-slate-100 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                                <div className="flex justify-between font-bold text-xl mb-4 text-slate-800">
+                                    <span>الإجمالي</span>
+                                    <span>{total} ج.م</span>
+                                </div>
+                                <button 
+                                    onClick={() => window.open(`https://wa.me/201000000000?text=طلب جديد:%0a${cart.map(i=>i.name).join('%0a')}%0aالاجمالي: ${total}`, '_blank')} 
+                                    className="w-full bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-green-500/20 transition-all"
+                                >
+                                    <i data-lucide="message-circle" className="w-5 h-5"></i>
+                                    إتمام الطلب واتساب
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        return (
+            <div className="min-h-screen flex flex-col pt-20">
+                <Navbar cartCount={cart.length} openCart={() => setIsCartOpen(true)} onHome={() => { setSelectedCategory(null); setBoardFilter('multi'); }} />
+                
+                <main className="container mx-auto px-4 py-8 pb-24">
+                    
+                    {!selectedCategory ? (
+                        <div className="animate-fade-in max-w-5xl mx-auto">
+                            <div className="text-center mb-12">
+                                <p className="text-slate-500 text-xl md:text-2xl font-bold mb-2">تصفح مجموعتنا المميزة من المنتجات المقدمة للطفل</p>
+                                <h1 className="text-4xl md:text-6xl font-black text-slate-800 mb-4 tracking-tight">
+                                    اختر <span className="text-blue-600 relative inline-block">
+                                        القسم
+                                        <svg className="absolute w-full h-3 -bottom-1 left-0 text-amber-400 opacity-60" viewBox="0 0 200 9" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M2.005 5.374c16.057 2.95 47.342.808 66.892-1.314C93.876 2.216 120.646.136 148.42 3.27c20.626 2.327 42.146 3.38 49.58 1.96.28-.053.535.145.542.44.007.267-.192.49-.46.547-7.922 1.67-30.376.53-51.998-1.91-27.16-3.066-53.666-1.254-78.92 1.73C48.15 8.456 17.38 10.716 1.89 7.85c-.28-.054-.47-.303-.423-.58.046-.278.273-.47.538-.42z"/></svg>
+                                    </span>
+                                </h1>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                {CATEGORIES.map(cat => (
+                                    <CategoryCard key={cat.id} category={cat} onSelect={setSelectedCategory} />
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="animate-fade-in">
+                            <div className="flex flex-col gap-6 mb-10 bg-white p-4 rounded-3xl shadow-sm border border-slate-100">
+                                <div className="flex items-center justify-between">
+                                    <button 
+                                        onClick={() => { setSelectedCategory(null); setBoardFilter('multi'); }}
+                                        className="flex items-center gap-2 text-slate-500 hover:text-blue-600 transition-colors font-bold px-4 py-2 rounded-full hover:bg-blue-50"
+                                    >
+                                        <i data-lucide="arrow-right"></i>
+                                        الرجوع للأقسام
+                                    </button>
+                                    <h2 className="text-2xl font-black text-slate-800">{currentCategoryData.name}</h2>
+                                </div>
+
+                                {/* Board Specific Filter Tabs */}
+                                {selectedCategory === 'board' && (
+                                    <div className="flex justify-center">
+                                        <div className="bg-slate-100 p-1 rounded-2xl inline-flex">
+                                            {[
+                                                {id: 'multi', label: 'متوفر بمقاسين'},
+                                                {id: 'large', label: 'مقاس كبير'},
+                                                {id: 'small', label: 'مقاس صغير'}
+                                            ].map(filter => (
+                                                <button
+                                                    key={filter.id}
+                                                    onClick={() => setBoardFilter(filter.id)}
+                                                    className={`px-6 py-2 rounded-xl font-bold text-sm transition-all ${boardFilter === filter.id ? 'bg-white text-blue-600 shadow-md scale-105' : 'text-slate-500 hover:text-slate-700'}`}
+                                                >
+                                                    {filter.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                                {filteredProducts.map(product => (
+                                    <ProductCard 
+                                        key={product.id} 
+                                        product={product} 
+                                        onClick={setSelectedProduct} 
+                                    />
+                                ))}
+                            </div>
+                            
+                            {filteredProducts.length === 0 && (
+                                <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-300">
+                                    <p className="text-slate-400 text-lg font-bold">لا توجد منتجات في هذا التصنيف حالياً</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </main>
+
+                <CartDrawer />
+                
+                {/* Product Detail Modal */}
+                {selectedProduct && (
+                    <ProductModal 
+                        product={selectedProduct} 
+                        onClose={() => setSelectedProduct(null)} 
+                        onAdd={addToCart} 
+                    />
+                )}
+                
+                {/* Toast Notification */}
+                {toast && (
+                    <div className="fixed bottom-6 right-6 bg-slate-900 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce z-[120] font-bold border border-slate-700">
+                        {toast}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+
+</body>
+</html>
